@@ -46,18 +46,6 @@ npm run dev
 
 Откройте `http://localhost:5173`.
 
----
-
-## Деплой на GitHub Pages
-
-1. Создайте репозиторий `ExcelEncryption`
-2. Загрузите код и запушьте в `main`
-3. **Settings → Pages → Source: GitHub Actions**
-4. Workflow `.github/workflows/deploy.yml` опубликует сайт автоматически
-
-Если репозиторий называется иначе, измените `base` в `vite.config.js`:
-
-```js
 base: process.env.NODE_ENV === 'production' ? '/<repo-name>/' : '/',
 ```
 
