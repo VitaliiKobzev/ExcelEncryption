@@ -10,7 +10,7 @@ export function parseCsvFile(file) {
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
-      transformHeader: (h) => h.trim(),
+      transformHeader: (h) => h.replace(/^\uFEFF/, '').trim(),
       complete(results) {
         if (results.errors.length > 0 && results.data.length === 0) {
           reject(new Error('Не удалось прочитать CSV: ' + results.errors[0].message))
@@ -41,22 +41,13 @@ export function parseCsvFile(file) {
   })
 }
 
-function escapeCsv(value) {
-  const str = value == null ? '' : String(value)
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`
-  }
-  return str
-}
-
 export function exportTableCsv(table, filename) {
-  const cols = table.columns
-  const lines = [
-    cols.map(escapeCsv).join(','),
-    ...table.rows.map((row) => cols.map((c) => escapeCsv(row[c])).join(',')),
-  ]
+  const csvString = Papa.unparse({
+    fields: table.columns,
+    data: table.rows,
+  })
 
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
+  const blob = new Blob([csvString], {
     type: 'text/csv;charset=utf-8',
   })
 

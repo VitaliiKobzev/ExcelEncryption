@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 
 const props = defineProps({
   tables: { type: Array, required: true },
@@ -10,6 +10,16 @@ const props = defineProps({
 const emit = defineEmits(['toggle-column', 'select-all', 'clear-columns'])
 
 const activeTab = ref(props.tables[0]?.name ?? '')
+
+watch(
+  () => props.tables,
+  (newTables) => {
+    if (newTables.length > 0 && !newTables.some((t) => t.name === activeTab.value)) {
+      activeTab.value = newTables[0].name
+    }
+  },
+  { immediate: true, deep: true }
+)
 
 const activeTable = computed(() => props.tables.find((t) => t.name === activeTab.value))
 const previewRows = computed(() => (activeTable.value?.rows ?? []).slice(0, 10))
