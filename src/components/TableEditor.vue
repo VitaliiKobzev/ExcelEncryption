@@ -22,11 +22,13 @@ watch(
 )
 
 const activeTable = computed(() => props.tables.find((t) => t.name === activeTab.value))
-const previewRows = computed(() => (activeTable.value?.rows ?? []).slice(0, 10))
+const previewRows = computed(() => (activeTable.value?.rows ?? []).slice(0, 15))
+
+const selectedCount = computed(() => (props.selectedColumns[activeTab.value] ?? []).length)
 
 function formatCell(value) {
   const str = value == null ? '' : String(value)
-  return str.length > 48 ? str.slice(0, 48) + '…' : str
+  return str.length > 60 ? str.slice(0, 60) + '…' : str
 }
 
 function isSelected(tableName, col) {
@@ -41,22 +43,27 @@ function isEncryptedCol(col) {
 <template>
   <div class="card glass table-editor">
     <div class="editor-header">
-      <h2 class="card-title">
-        <span class="title-icon">📊</span>
-        Столбцы
-      </h2>
-      <span v-if="processed" class="badge badge-success">Обработано</span>
+      <div class="title-group">
+        <h2 class="card-title">
+          <span class="title-icon">📊</span>
+          Данные таблицы
+        </h2>
+        <span v-if="processed" class="badge badge-success">✓ Обработано</span>
+        <span v-if="selectedCount > 0" class="badge badge-info">
+          Выбрано столбцов: {{ selectedCount }} из {{ activeTable?.columns.length }}
+        </span>
+      </div>
       <span v-if="activeTable" class="row-count">
-        {{ activeTable.rows.length.toLocaleString('ru-RU') }} строк
+        Всего строк: <strong>{{ activeTable.rows.length.toLocaleString('ru-RU') }}</strong>
       </span>
     </div>
 
     <div v-if="activeTable" class="columns-panel">
       <div class="columns-header">
-        <span>Выберите столбцы для шифрования (названия не меняются):</span>
+        <span class="section-label">Выберите столбцы для обработки:</span>
         <div class="col-actions">
-          <button class="btn-secondary btn-sm" @click="emit('select-all', activeTab)">Все</button>
-          <button class="btn-secondary btn-sm" @click="emit('clear-columns', activeTab)">Сброс</button>
+          <button class="btn-secondary btn-sm" @click="emit('select-all', activeTab)">Выбрать все</button>
+          <button class="btn-secondary btn-sm" @click="emit('clear-columns', activeTab)">Сбросить выбор</button>
         </div>
       </div>
       <div class="columns-grid">
@@ -71,20 +78,25 @@ function isEncryptedCol(col) {
             :checked="isSelected(activeTab, col)"
             @change="emit('toggle-column', activeTab, col)"
           />
-          {{ col }}
+          <span class="col-name">{{ col }}</span>
+          <span v-if="isSelected(activeTab, col)" class="chip-lock">🔒</span>
         </label>
       </div>
     </div>
 
     <div v-if="activeTable" class="preview">
-      <p class="preview-title">Предпросмотр (первые 10 строк)</p>
+      <div class="preview-header">
+        <span class="preview-title">Предпросмотр данных (первые {{ previewRows.length }} строк)</span>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th v-for="col in activeTable.columns" :key="col" :class="{ 'col-encrypted': isEncryptedCol(col) }">
-                {{ col }}
-                <span v-if="isEncryptedCol(col)" class="lock-mark">🔒</span>
+                <div class="th-content">
+                  <span>{{ col }}</span>
+                  <span v-if="isEncryptedCol(col)" class="lock-mark" title="Столбец выбран для обработки">🔒</span>
+                </div>
               </th>
             </tr>
           </thead>
@@ -102,14 +114,18 @@ function isEncryptedCol(col) {
           </tbody>
         </table>
       </div>
-      <p v-if="activeTable.rows.length > 10" class="more-rows">
-        … и ещё {{ (activeTable.rows.length - 10).toLocaleString('ru-RU') }} строк
-      </p>
+      <div v-if="activeTable.rows.length > previewRows.length" class="more-rows">
+        Показано {{ previewRows.length }} из {{ activeTable.rows.length.toLocaleString('ru-RU') }} строк
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+.table-editor {
+  margin-top: 1rem;
+}
+
 .title-icon {
   margin-right: 0.35rem;
 }
@@ -117,8 +133,18 @@ function isEncryptedCol(col) {
 .editor-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(96, 165, 250, 0.12);
+}
+
+.title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
   flex-wrap: wrap;
 }
 
@@ -127,9 +153,16 @@ function isEncryptedCol(col) {
 }
 
 .row-count {
-  margin-left: auto;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+.row-count strong {
+  color: var(--text);
+}
+
+.columns-panel {
+  margin-bottom: 1.25rem;
 }
 
 .columns-header {
@@ -138,9 +171,13 @@ function isEncryptedCol(col) {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.section-label {
   font-size: 0.85rem;
   color: var(--text-muted);
+  font-weight: 500;
 }
 
 .col-actions {
@@ -149,74 +186,100 @@ function isEncryptedCol(col) {
 }
 
 .btn-sm {
-  padding: 0.3rem 0.6rem;
+  padding: 0.28rem 0.65rem;
   font-size: 0.78rem;
 }
 
 .columns-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-bottom: 1rem;
+  gap: 0.45rem;
 }
 
 .col-chip {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.65rem;
-  background: rgba(10, 25, 50, 0.5);
-  border: 1px solid rgba(96, 165, 250, 0.15);
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  background: rgba(10, 22, 45, 0.6);
+  border: 1px solid rgba(96, 165, 250, 0.16);
   border-radius: 999px;
   font-size: 0.82rem;
   cursor: pointer;
   user-select: none;
-  transition: all 0.15s;
+  transition: all 0.18s ease;
+}
+
+.col-chip:hover {
+  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(15, 30, 60, 0.8);
 }
 
 .col-chip--selected {
   background: rgba(37, 99, 235, 0.25);
-  border-color: var(--accent);
-  box-shadow: 0 0 8px rgba(59, 130, 246, 0.15);
+  border-color: var(--accent-light);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
+  color: #f0f9ff;
 }
 
 .col-chip input {
   width: auto;
-  accent-color: var(--accent);
+  accent-color: var(--accent-light);
+}
+
+.chip-lock {
+  font-size: 0.75rem;
+}
+
+.preview-header {
+  margin-bottom: 0.5rem;
 }
 
 .preview-title {
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   color: var(--text-muted);
-  margin-bottom: 0.5rem;
+  font-weight: 500;
 }
 
 .table-wrap {
   overflow-x: auto;
-  border: 1px solid rgba(96, 165, 250, 0.12);
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid rgba(96, 165, 250, 0.16);
   border-radius: var(--radius);
+  background: rgba(8, 16, 32, 0.5);
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 
 th,
 td {
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.85rem;
   text-align: left;
   border-bottom: 1px solid rgba(96, 165, 250, 0.08);
   white-space: nowrap;
-  max-width: 200px;
+  max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 th {
-  background: rgba(15, 35, 70, 0.8);
+  background: rgba(15, 30, 60, 0.95);
+  position: sticky;
+  top: 0;
+  z-index: 2;
   font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+.th-content {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .col-encrypted {
@@ -224,13 +287,12 @@ th {
 }
 
 .lock-mark {
-  margin-left: 0.2rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 .cell-encrypted {
   font-family: 'Consolas', monospace;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: #7dd3fc;
 }
 
@@ -238,5 +300,6 @@ th {
   margin-top: 0.5rem;
   font-size: 0.78rem;
   color: var(--text-muted);
+  text-align: right;
 }
 </style>

@@ -1,7 +1,9 @@
 <script setup>
+import { ref } from 'vue'
 import { generateSalt } from '../utils/crypto.js'
 
 const salt = defineModel({ type: String, default: '' })
+const copied = ref(false)
 
 function generate() {
   salt.value = generateSalt()
@@ -10,67 +12,88 @@ function generate() {
 function copy() {
   if (!salt.value) return
   navigator.clipboard.writeText(salt.value)
+  copied.value = true
+  setTimeout(() => { copied.value = false }, 1800)
 }
 </script>
 
 <template>
-  <div class="card glass">
+  <div class="card glass salt-card">
     <h2 class="card-title">
-      <span class="title-icon">🧂</span>
-      Salt
+      <span class="title-icon">🔑</span>
+      Ключ Salt
     </h2>
-    <p class="desc">
-      Salt участвует в шифровании и сохраняется в localStorage — не теряется при перезагрузке.
-    </p>
-    <div class="salt-row">
-      <input v-model="salt" type="text" placeholder="Введите или сгенерируйте salt…" spellcheck="false" />
-      <button class="btn-icon" title="Сгенерировать" @click="generate">🎲</button>
-      <button class="btn-icon" title="Копировать" :disabled="!salt" @click="copy">📋</button>
+
+    <div class="salt-input-group">
+      <input
+        v-model="salt"
+        type="text"
+        placeholder="Укажите или сгенерируйте salt…"
+        spellcheck="false"
+        class="salt-input"
+      />
+      <div class="salt-actions">
+        <button class="btn-secondary btn-icon" title="Сгенерировать случайный salt" @click="generate">
+          🎲
+        </button>
+        <button
+          class="btn-secondary btn-icon"
+          :title="copied ? 'Скопировано!' : 'Копировать salt'"
+          :disabled="!salt"
+          @click="copy"
+        >
+          {{ copied ? '✅' : '📋' }}
+        </button>
+      </div>
     </div>
-    <p class="hint">Без того же salt расшифровка невозможна. Сохраните salt отдельно.</p>
+
+    <p class="salt-note">
+      ⚠️ Salt сохраняется в браузере. Запишите его, если вам потребуется расшифровать файл позже.
+    </p>
   </div>
 </template>
 
 <style scoped>
+.salt-card {
+  height: 100%;
+}
+
 .title-icon {
   margin-right: 0.35rem;
 }
 
-.desc {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  margin-bottom: 0.75rem;
-}
-
-.salt-row {
+.salt-input-group {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  align-items: center;
 }
 
-.salt-row input {
+.salt-input {
   flex: 1;
   font-family: 'Consolas', 'Courier New', monospace;
   font-size: 0.8rem;
-  background: rgba(10, 25, 50, 0.6);
-  border-color: rgba(96, 165, 250, 0.2);
+  height: 38px;
+}
+
+.salt-actions {
+  display: flex;
+  gap: 0.35rem;
 }
 
 .btn-icon {
-  padding: 0.6rem 0.8rem;
-  flex-shrink: 0;
-  background: rgba(20, 45, 85, 0.6);
-  border: 1px solid rgba(96, 165, 250, 0.2);
-  color: var(--text);
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
 }
 
-.btn-icon:hover:not(:disabled) {
-  background: rgba(37, 99, 235, 0.3);
-  border-color: var(--accent);
-}
-
-.hint {
-  margin-top: 0.75rem;
-  font-size: 0.78rem;
-  color: var(--warning);
+.salt-note {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 0.65rem;
+  line-height: 1.35;
 }
 </style>

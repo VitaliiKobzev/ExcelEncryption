@@ -9,111 +9,139 @@ const selected = computed(() => CRYPTO_METHODS.find((m) => m.id === methodId.val
 </script>
 
 <template>
-  <div class="card glass">
+  <div class="card glass method-card">
     <h2 class="card-title">
       <span class="title-icon">🔐</span>
-      Метод шифрования
+      Метод и режим
     </h2>
 
-    <label class="field-label">Алгоритм</label>
-    <select v-model="methodId">
-      <option v-for="m in CRYPTO_METHODS" :key="m.id" :value="m.id">
-        {{ m.label }}{{ m.reversible ? '' : ' (хэш)' }}{{ m.fast ? ' ⚡' : '' }}
-      </option>
-    </select>
+    <div class="control-row">
+      <div class="control-group flex-1">
+        <label class="field-label">Алгоритм</label>
+        <select v-model="methodId" class="select-input">
+          <option v-for="m in CRYPTO_METHODS" :key="m.id" :value="m.id">
+            {{ m.label }}{{ m.reversible ? '' : ' (хэш)' }}{{ m.fast ? ' ⚡' : '' }}
+          </option>
+        </select>
+      </div>
+
+      <div class="control-group flex-1">
+        <label class="field-label">Режим работы</label>
+        <div class="mode-toggle">
+          <button
+            class="mode-btn"
+            :class="{ 'mode-btn--active': mode === 'encode' }"
+            @click="mode = 'encode'"
+          >
+            🔒 Шифрование
+          </button>
+          <button
+            class="mode-btn"
+            :class="{ 'mode-btn--active': mode === 'decode', 'mode-btn--disabled': !selected?.reversible }"
+            :disabled="!selected?.reversible"
+            @click="mode = 'decode'"
+          >
+            🔓 Расшифровка
+          </button>
+        </div>
+      </div>
+    </div>
 
     <p v-if="selected" class="method-desc">
       {{ selected.description }}
-      <span v-if="selected.fast" class="fast-badge">Быстрый</span>
-    </p>
-
-    <label class="field-label">Режим</label>
-    <div class="mode-toggle">
-      <button
-        class="mode-btn"
-        :class="{ 'mode-btn--active': mode === 'encode' }"
-        @click="mode = 'encode'"
-      >
-        Зашифровать
-      </button>
-      <button
-        class="mode-btn"
-        :class="{ 'mode-btn--active': mode === 'decode', 'mode-btn--disabled': !selected?.reversible }"
-        :disabled="!selected?.reversible"
-        @click="mode = 'decode'"
-      >
-        Расшифровать
-      </button>
-    </div>
-    <p v-if="!selected?.reversible && mode === 'decode'" class="warn">
-      SHA-256 нельзя расшифровать. Выберите AES, 3DES или Blowfish.
+      <span v-if="selected.fast" class="fast-badge">⚡ Высокая скорость</span>
     </p>
   </div>
 </template>
 
 <style scoped>
+.method-card {
+  height: 100%;
+}
+
 .title-icon {
   margin-right: 0.35rem;
 }
 
-.field-label {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  margin: 0.75rem 0 0.4rem;
+.control-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
 }
 
-.field-label:first-of-type {
-  margin-top: 0;
+.flex-1 {
+  flex: 1;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+  font-weight: 500;
+}
+
+.select-input {
+  height: 38px;
 }
 
 .method-desc {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
-  margin-top: 0.5rem;
-  line-height: 1.5;
+  margin-top: 0.65rem;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .fast-badge {
-  display: inline-block;
-  margin-left: 0.4rem;
-  padding: 0.1rem 0.45rem;
-  background: rgba(96, 165, 250, 0.2);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  background: rgba(59, 130, 246, 0.2);
   color: #93c5fd;
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 600;
+  border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
 .mode-toggle {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  height: 38px;
 }
 
 .mode-btn {
-  background: rgba(20, 45, 85, 0.6);
+  background: rgba(10, 22, 45, 0.7);
   color: var(--text-muted);
-  border: 1px solid rgba(96, 165, 250, 0.15);
-  padding: 0.65rem;
-  font-size: 0.82rem;
+  border: 1px solid rgba(96, 165, 250, 0.18);
+  padding: 0.45rem 0.6rem;
+  font-size: 0.8rem;
   transition: all 0.2s;
+  border-radius: var(--radius);
 }
 
 .mode-btn--active {
-  background: linear-gradient(135deg, rgba(29, 78, 216, 0.4), rgba(59, 130, 246, 0.3));
-  border-color: var(--accent);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.45), rgba(59, 130, 246, 0.3));
+  border-color: var(--accent-light);
   color: var(--text);
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.25);
+  font-weight: 600;
 }
 
 .mode-btn--disabled {
   opacity: 0.4;
+  cursor: not-allowed;
 }
 
-.warn {
-  margin-top: 0.5rem;
-  font-size: 0.78rem;
-  color: var(--warning);
+@media (max-width: 640px) {
+  .control-row {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
 }
 </style>
