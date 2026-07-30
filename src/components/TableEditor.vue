@@ -202,6 +202,7 @@ function isEncryptedCol(col) {
   border: 1px solid rgba(96, 165, 250, 0.16);
   border-radius: 999px;
   font-size: 0.82rem;
+  color: var(--text);
   cursor: pointer;
   user-select: none;
   transition: all 0.18s ease;
