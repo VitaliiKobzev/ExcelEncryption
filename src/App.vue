@@ -271,10 +271,6 @@ function applyHistoryEntry(entry) {
       @update="onHistoryUpdate"
       @apply="applyHistoryEntry"
     />
-
-    <footer class="footer">
-      <p>Все операции выполняются строго локально в вашем браузере. Данные не передаются на сервер.</p>
-    </footer>
   </div>
 </template>
 
@@ -439,17 +435,6 @@ function applyHistoryEntry(entry) {
   padding: 0.65rem 1.4rem;
   font-size: 0.92rem;
   font-weight: 600;
-}
-
-.footer {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  padding: 1.25rem;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  border-top: 1px solid rgba(96, 165, 250, 0.1);
-  background: rgba(6, 16, 32, 0.5);
 }
 
 @media (max-width: 1024px) {
