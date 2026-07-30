@@ -67,20 +67,17 @@ function isEncryptedCol(col) {
         </div>
       </div>
       <div class="columns-grid">
-        <label
+        <button
           v-for="col in activeTable.columns"
           :key="col"
+          type="button"
           class="col-chip"
           :class="{ 'col-chip--selected': isSelected(activeTab, col) }"
+          @click="emit('toggle-column', activeTab, col)"
         >
-          <input
-            type="checkbox"
-            :checked="isSelected(activeTab, col)"
-            @change="emit('toggle-column', activeTab, col)"
-          />
           <span class="col-name">{{ col }}</span>
           <span v-if="isSelected(activeTab, col)" class="chip-lock">🔒</span>
-        </label>
+        </button>
       </div>
     </div>
 
@@ -220,11 +217,6 @@ function isEncryptedCol(col) {
   border-color: var(--accent-light);
   box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
   color: #f0f9ff;
-}
-
-.col-chip input {
-  width: auto;
-  accent-color: var(--accent-light);
 }
 
 .chip-lock {
