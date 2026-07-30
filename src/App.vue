@@ -226,18 +226,6 @@ function applyHistoryEntry(entry) {
 
       <!-- Action Bar -->
       <div v-if="hasTables" class="actions card glass">
-        <div class="actions-status">
-          <span class="status-item">
-            Режим:
-            <span class="badge" :class="mode === 'encode' ? 'badge-info' : 'badge-warning'">
-              {{ mode === 'encode' ? '🔒 Шифрование' : '🔓 Расшифровка' }}
-            </span>
-          </span>
-          <span class="status-item text-muted">
-            Выбрано столбцов: <strong>{{ selectedColumnCount }}</strong>
-          </span>
-        </div>
-
         <div class="actions-buttons">
           <button
             class="btn-secondary"
@@ -396,32 +384,10 @@ function applyHistoryEntry(entry) {
 .actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 1rem;
   margin-top: 1.25rem;
-  padding: 1rem 1.25rem;
-}
-
-.actions-status {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  font-size: 0.875rem;
-}
-
-.status-item {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.text-muted {
-  color: var(--text-muted);
-}
-
-.text-muted strong {
-  color: var(--text);
+  padding: 0.85rem 1.25rem;
 }
 
 .actions-buttons {
@@ -429,6 +395,7 @@ function applyHistoryEntry(entry) {
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
+  margin-left: auto;
 }
 
 .btn-cta {
