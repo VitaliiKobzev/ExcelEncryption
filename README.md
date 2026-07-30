@@ -46,9 +46,6 @@ npm run dev
 
 Откройте `http://localhost:5173`.
 
-base: process.env.NODE_ENV === 'production' ? '/<repo-name>/' : '/',
-```
-
 ---
 
 ## Использование
