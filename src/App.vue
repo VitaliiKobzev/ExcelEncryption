@@ -22,12 +22,16 @@ const progress = ref(0)
 const error = ref('')
 const success = ref('')
 const history = ref([])
+const historyDrawerOpen = ref(false)
 
 const method = computed(() => getMethodById(methodId.value))
 const hasTables = computed(() => tables.value.length > 0)
 const displayTables = computed(() =>
   processedTables.value.length > 0 ? processedTables.value : tables.value
 )
+
+const activeTableName = computed(() => tables.value[0]?.name ?? '')
+const selectedColumnCount = computed(() => (selectedColumns.value[activeTableName.value] ?? []).length)
 
 onMounted(() => {
   salt.value = loadSalt()
@@ -78,7 +82,7 @@ async function processTables() {
 
   const hasSelection = Object.values(selectedColumns.value).some((cols) => cols.length > 0)
   if (!hasSelection) {
-    error.value = 'Выберите хотя бы один столбец для шифрования.'
+    error.value = 'Выберите хотя бы один столбец для обработки.'
     return
   }
 
@@ -160,7 +164,7 @@ function applyHistoryEntry(entry) {
   if (entry.columns) {
     selectedColumns.value = { ...entry.columns }
   }
-  success.value = 'Параметры из истории применены. Загрузите CSV и нажмите «Зашифровать».'
+  success.value = 'Параметры из истории применены. Загрузите CSV и нажмите запуск.'
 }
 </script>
 
@@ -172,18 +176,23 @@ function applyHistoryEntry(entry) {
       <div class="header-inner">
         <div class="logo">
           <div class="logo-icon">
-            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-              <rect x="3" y="3" width="9" height="9" rx="2" fill="currentColor" opacity="0.9" />
-              <rect x="16" y="3" width="9" height="9" rx="2" fill="currentColor" opacity="0.6" />
-              <rect x="3" y="16" width="9" height="9" rx="2" fill="currentColor" opacity="0.6" />
-              <rect x="16" y="16" width="9" height="9" rx="2" fill="currentColor" opacity="0.9" />
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <rect x="3" y="3" width="9" height="9" rx="2" fill="currentColor" opacity="0.95" />
+              <rect x="16" y="3" width="9" height="9" rx="2" fill="currentColor" opacity="0.65" />
+              <rect x="3" y="16" width="9" height="9" rx="2" fill="currentColor" opacity="0.65" />
+              <rect x="16" y="16" width="9" height="9" rx="2" fill="currentColor" opacity="0.95" />
             </svg>
           </div>
           <div>
             <h1>Excel Encryption</h1>
-            <p>Шифрование столбцов CSV-таблиц локально в браузере</p>
+            <p>Безопасное шифрование столбцов CSV-таблиц локально в браузере</p>
           </div>
         </div>
+
+        <button class="btn-secondary history-btn" @click="historyDrawerOpen = true">
+          📋 История
+          <span v-if="history.length" class="history-count">{{ history.length }}</span>
+        </button>
       </div>
     </header>
 
@@ -197,21 +206,14 @@ function applyHistoryEntry(entry) {
 
       <ProgressBar v-if="loading" :progress="progress" />
 
-      <div class="grid grid-2">
-        <div class="column">
-          <FileUpload @loaded="onFileLoaded" />
-          <SaltManager v-model="salt" />
-          <MethodSelector v-model="methodId" v-model:mode="mode" />
-        </div>
-        <div class="column">
-          <HistoryPanel
-            :history="history"
-            @update="onHistoryUpdate"
-            @apply="applyHistoryEntry"
-          />
-        </div>
+      <!-- Top Controls Row -->
+      <div class="controls-grid">
+        <FileUpload :current-file-name="currentFileName" @loaded="onFileLoaded" />
+        <SaltManager v-model="salt" />
+        <MethodSelector v-model="methodId" v-model:mode="mode" />
       </div>
 
+      <!-- Main Workspace -->
       <TableEditor
         v-if="hasTables"
         :tables="displayTables"
@@ -222,34 +224,41 @@ function applyHistoryEntry(entry) {
         @clear-columns="clearColumns"
       />
 
+      <!-- Action Bar -->
       <div v-if="hasTables" class="actions card glass">
-        <div class="actions-left">
-          <span class="mode-label">
-            Режим:
-            <span class="badge" :class="mode === 'encode' ? 'badge-info' : 'badge-warning'">
-              {{ mode === 'encode' ? 'Шифрование' : 'Расшифровка' }}
-            </span>
-          </span>
-          <span v-if="method.fast" class="hint hint-fast">⚡ {{ method.label }} — быстрый метод для больших файлов</span>
-          <span v-else-if="method.reversible" class="hint">Метод поддерживает обратное преобразование</span>
-        </div>
-        <div class="actions-right">
-          <button class="btn-secondary" :disabled="processedTables.length === 0" @click="resetProcessed">
+        <div class="actions-buttons">
+          <button
+            class="btn-secondary"
+            :disabled="processedTables.length === 0"
+            @click="resetProcessed"
+          >
             Сбросить результат
           </button>
-          <button class="btn-success" :disabled="processedTables.length === 0" @click="downloadResult">
-            Скачать CSV
+          <button
+            class="btn-success"
+            :disabled="processedTables.length === 0"
+            @click="downloadResult"
+          >
+            📥 Скачать CSV
           </button>
-          <button class="btn-primary" :disabled="loading" @click="processTables">
-            {{ loading ? 'Обработка…' : mode === 'encode' ? 'Зашифровать' : 'Расшифровать' }}
+          <button
+            class="btn-primary btn-cta"
+            :disabled="loading || selectedColumnCount === 0"
+            @click="processTables"
+          >
+            {{ loading ? 'Обработка…' : mode === 'encode' ? 'Зашифровать столбцы' : 'Расшифровать столбцы' }}
           </button>
         </div>
       </div>
     </main>
 
-    <footer class="footer">
-      <p>CSV обрабатывается значительно быстрее Excel-форматов. Все данные остаются на вашем устройстве.</p>
-    </footer>
+    <HistoryPanel
+      :open="historyDrawerOpen"
+      :history="history"
+      @close="historyDrawerOpen = false"
+      @update="onHistoryUpdate"
+      @apply="applyHistoryEntry"
+    />
   </div>
 </template>
 
@@ -287,27 +296,30 @@ function applyHistoryEntry(entry) {
 .header {
   position: relative;
   z-index: 1;
-  background: rgba(10, 22, 40, 0.75);
+  background: rgba(10, 22, 40, 0.8);
   backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(96, 165, 250, 0.15);
-  padding: 1.5rem 1.5rem;
+  padding: 1rem 2rem;
 }
 
 .header-inner {
-  max-width: 1200px;
+  max-width: 1600px;
   margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .logo {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.85rem;
 }
 
 .logo-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
   background: linear-gradient(135deg, #1d4ed8, #3b82f6, #60a5fa);
   background-size: 200% 200%;
   animation: gradientShift 6s ease infinite;
@@ -315,93 +327,94 @@ function applyHistoryEntry(entry) {
   align-items: center;
   justify-content: center;
   color: white;
-  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 18px rgba(37, 99, 235, 0.35);
 }
 
 .logo h1 {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 700;
   background: linear-gradient(90deg, #e0f2fe, #93c5fd, #60a5fa);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  line-height: 1.2;
 }
 
 .logo p {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.history-btn {
+  position: relative;
+}
+
+.history-count {
+  background: var(--accent);
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  margin-left: 0.2rem;
 }
 
 .main {
   position: relative;
   z-index: 1;
   flex: 1;
-  max-width: 1200px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 1.5rem 2rem;
   width: 100%;
 }
 
-.grid {
+.controls-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-  margin-bottom: 1.25rem;
-}
-
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
 }
 
 .glass {
-  background: rgba(15, 35, 70, 0.55) !important;
-  backdrop-filter: blur(12px);
+  background: rgba(15, 30, 60, 0.55) !important;
+  backdrop-filter: blur(14px);
 }
 
 .actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 1rem;
   margin-top: 1.25rem;
+  padding: 0.85rem 1.25rem;
 }
 
-.actions-left {
+.actions-buttons {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.mode-label {
-  font-size: 0.9rem;
-}
-
-.hint {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.hint-fast {
-  color: #93c5fd;
-}
-
-.actions-right {
-  display: flex;
+  align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
+  margin-left: auto;
 }
 
-.footer {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  padding: 1.5rem;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  border-top: 1px solid rgba(96, 165, 250, 0.1);
-  background: rgba(6, 16, 32, 0.5);
+.btn-cta {
+  padding: 0.65rem 1.4rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+@media (max-width: 1024px) {
+  .controls-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .main {
+    padding: 1rem;
+  }
+
+  .header {
+    padding: 1rem;
+  }
 }
 </style>
